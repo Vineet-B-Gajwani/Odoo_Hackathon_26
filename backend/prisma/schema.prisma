@@ -1,0 +1,147 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum Role {
+  ADMIN
+  ASSET_MANAGER
+  DEPARTMENT_HEAD
+  EMPLOYEE
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AssetStatus {
+  AVAILABLE
+  ALLOCATED
+  MAINTENANCE
+  RETIRED
+}
+
+enum AssetCondition {
+  NEW
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+}
+
+enum DepartmentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// ─────────────────────────── Models ───────────────────────────
+
+model User {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  email        String     @unique
+  password     String
+  role         Role       @default(EMPLOYEE)
+  status       UserStatus @default(ACTIVE)
+  phone        String?
+  avatar       String?
+  joinDate     DateTime   @default(now())
+  departmentId String?    @db.ObjectId
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  department     Department?    @relation("DepartmentUsers", fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  headOf         Department[]   @relation("DepartmentHead")
+  assignedAssets Asset[]        @relation("AssetAssignee")
+  assetHistory   AssetHistory[] @relation("HistoryUser")
+
+  @@map("users")
+}
+
+model Department {
+  id     String           @id @default(auto()) @map("_id") @db.ObjectId
+  name   String           @unique
+  headId String?          @db.ObjectId
+  budget Float            @default(0)
+  color  String           @default("#2563EB")
+  status DepartmentStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Relations
+  head   User?   @relation("DepartmentHead", fields: [headId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users  User[]  @relation("DepartmentUsers")
+  assets Asset[] @relation("DepartmentAssets")
+
+  @@map("departments")
+}
+
+model Category {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String?
+  icon        String   @default("Package")
+  color       String   @default("#2563EB")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  assets Asset[] @relation("CategoryAssets")
+
+  @@map("categories")
+}
+
+model Asset {
+  id           String         @id @default(auto()) @map("_id") @db.ObjectId
+  assetTag     String         @unique
+  name         String
+  serialNumber String         @unique
+  purchaseDate DateTime
+  purchaseCost Float
+  condition    AssetCondition @default(NEW)
+  location     String?
+  status       AssetStatus    @default(AVAILABLE)
+  warranty     DateTime?
+  vendor       String?
+  description  String?
+  image        String?
+  categoryId   String         @db.ObjectId
+  departmentId String?        @db.ObjectId
+  assignedToId String?        @db.ObjectId
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  // Relations
+  category   Category       @relation("CategoryAssets", fields: [categoryId], references: [id])
+  department Department?    @relation("DepartmentAssets", fields: [departmentId], references: [id])
+  assignedTo User?          @relation("AssetAssignee", fields: [assignedToId], references: [id])
+  history    AssetHistory[] @relation("AssetHistory")
+
+  @@map("assets")
+}
+
+model AssetHistory {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  action      String
+  description String?
+  assetId     String   @db.ObjectId
+  performedBy String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  // Relations
+  asset Asset @relation("AssetHistory", fields: [assetId], references: [id], onDelete: Cascade)
+  user  User? @relation("HistoryUser", fields: [performedBy], references: [id])
+
+  @@map("asset_history")
+}

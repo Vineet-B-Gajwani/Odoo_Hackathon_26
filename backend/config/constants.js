@@ -1,0 +1,56 @@
+/**
+ * Application-wide constants
+ */
+
+const ROLES = {
+  ADMIN: 'ADMIN',
+  ASSET_MANAGER: 'ASSET_MANAGER',
+  DEPARTMENT_HEAD: 'DEPARTMENT_HEAD',
+  EMPLOYEE: 'EMPLOYEE',
+};
+
+const ASSET_STATUSES = {
+  AVAILABLE: 'AVAILABLE',
+  ALLOCATED: 'ALLOCATED',
+  MAINTENANCE: 'MAINTENANCE',
+  RETIRED: 'RETIRED',
+};
+
+const ASSET_CONDITIONS = {
+  NEW: 'NEW',
+  EXCELLENT: 'EXCELLENT',
+  GOOD: 'GOOD',
+  FAIR: 'FAIR',
+  POOR: 'POOR',
+};
+
+const USER_STATUSES = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+const DEPARTMENT_STATUSES = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+};
+
+const PAGINATION = {
+  DEFAULT_PAGE: 1,
+  DEFAULT_LIMIT: 10,
+  MAX_LIMIT: 100,
+};
+
+const UPLOAD = {
+  MAX_FILE_SIZE: 5 * 1024 * 1024, // 5MB
+  ALLOWED_IMAGE_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+};
+
+module.exports = {
+  ROLES,
+  ASSET_STATUSES,
+  ASSET_CONDITIONS,
+  USER_STATUSES,
+  DEPARTMENT_STATUSES,
+  PAGINATION,
+  UPLOAD,
+};
