@@ -6,6 +6,11 @@ const categoryRoutes = require('./category.routes');
 const assetRoutes = require('./asset.routes');
 const uploadRoutes = require('./upload.routes');
 const dashboardRoutes = require('./dashboard.routes');
+const allocationRoutes = require('./allocation.routes');
+const transferRoutes = require('./transfer.routes');
+const bookingRoutes = require('./booking.routes');
+const maintenanceRoutes = require('./maintenance.routes');
+const activityLogRoutes = require('./activityLog.routes');
 
 const router = express.Router();
 
@@ -27,4 +32,12 @@ router.use('/assets', assetRoutes);
 router.use('/upload', uploadRoutes);
 router.use('/dashboard', dashboardRoutes);
 
+// Business Operations
+router.use('/allocations', allocationRoutes);
+router.use('/transfers', transferRoutes);
+router.use('/bookings', bookingRoutes);
+router.use('/maintenance', maintenanceRoutes);
+router.use('/activity-logs', activityLogRoutes);
+
 module.exports = router;
+

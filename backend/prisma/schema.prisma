@@ -44,6 +44,59 @@ enum DepartmentStatus {
   INACTIVE
 }
 
+enum TransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum BookingStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ActivityAction {
+  ALLOCATED
+  RETURNED
+  TRANSFER_CREATED
+  TRANSFER_APPROVED
+  TRANSFER_REJECTED
+  TRANSFER_CANCELLED
+  BOOKING_CREATED
+  BOOKING_CANCELLED
+  BOOKING_COMPLETED
+  MAINTENANCE_RAISED
+  MAINTENANCE_APPROVED
+  MAINTENANCE_REJECTED
+  MAINTENANCE_ASSIGNED
+  MAINTENANCE_RESOLVED
+}
+
+enum EntityType {
+  ASSET
+  ALLOCATION
+  TRANSFER
+  BOOKING
+  MAINTENANCE
+}
+
 // ─────────────────────────── Models ───────────────────────────
 
 model User {
@@ -65,6 +118,19 @@ model User {
   headOf         Department[]   @relation("DepartmentHead")
   assignedAssets Asset[]        @relation("AssetAssignee")
   assetHistory   AssetHistory[] @relation("HistoryUser")
+
+  // Business Operations relations
+  allocationsReceived Allocation[]  @relation("AllocationAllocatedTo")
+  allocationsGiven    Allocation[]  @relation("AllocationAllocatedBy")
+  transfersFrom       Transfer[]    @relation("TransferFrom")
+  transfersTo         Transfer[]    @relation("TransferTo")
+  transfersRequested  Transfer[]    @relation("TransferRequestedBy")
+  transfersApproved   Transfer[]    @relation("TransferApprovedBy")
+  bookings            Booking[]     @relation("BookingBookedBy")
+  maintenanceRaised   Maintenance[] @relation("MaintenanceRaisedBy")
+  maintenanceApproved Maintenance[] @relation("MaintenanceApprovedBy")
+  maintenanceAssigned Maintenance[] @relation("MaintenanceTechnician")
+  activityLogs        ActivityLog[] @relation("ActivityLogUser")
 
   @@map("users")
 }
@@ -128,6 +194,12 @@ model Asset {
   assignedTo User?          @relation("AssetAssignee", fields: [assignedToId], references: [id])
   history    AssetHistory[] @relation("AssetHistory")
 
+  // Business Operations relations
+  allocations  Allocation[]  @relation("AllocationAsset")
+  transfers    Transfer[]    @relation("TransferAsset")
+  bookings     Booking[]     @relation("BookingAsset")
+  maintenance  Maintenance[] @relation("MaintenanceAsset")
+
   @@map("assets")
 }
 
@@ -144,4 +216,112 @@ model AssetHistory {
   user  User? @relation("HistoryUser", fields: [performedBy], references: [id])
 
   @@map("asset_history")
+}
+
+// ─────────────────────── Business Operations ─────────────────────────
+
+model Allocation {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  assetId            String    @db.ObjectId
+  allocatedToId      String    @db.ObjectId
+  allocatedById      String    @db.ObjectId
+  allocationDate     DateTime  @default(now())
+  expectedReturnDate DateTime?
+  returnDate         DateTime?
+  conditionAtAllocation String?
+  conditionAtReturn    String?
+  conditionNotes     String?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  // Relations
+  asset       Asset @relation("AllocationAsset", fields: [assetId], references: [id])
+  allocatedTo User  @relation("AllocationAllocatedTo", fields: [allocatedToId], references: [id])
+  allocatedBy User  @relation("AllocationAllocatedBy", fields: [allocatedById], references: [id])
+
+  @@map("allocations")
+}
+
+model Transfer {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  assetId         String         @db.ObjectId
+  fromUserId      String         @db.ObjectId
+  toUserId        String         @db.ObjectId
+  requestedById   String         @db.ObjectId
+  approvedById    String?        @db.ObjectId
+  status          TransferStatus @default(PENDING)
+  reason          String?
+  rejectionReason String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relations
+  asset       Asset @relation("TransferAsset", fields: [assetId], references: [id])
+  fromUser    User  @relation("TransferFrom", fields: [fromUserId], references: [id])
+  toUser      User  @relation("TransferTo", fields: [toUserId], references: [id])
+  requestedBy User  @relation("TransferRequestedBy", fields: [requestedById], references: [id])
+  approvedBy  User? @relation("TransferApprovedBy", fields: [approvedById], references: [id])
+
+  @@map("transfers")
+}
+
+model Booking {
+  id         String        @id @default(auto()) @map("_id") @db.ObjectId
+  assetId    String        @db.ObjectId
+  bookedById String        @db.ObjectId
+  startDate  DateTime
+  endDate    DateTime
+  purpose    String?
+  notes      String?
+  status     BookingStatus @default(UPCOMING)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  // Relations
+  asset    Asset @relation("BookingAsset", fields: [assetId], references: [id])
+  bookedBy User  @relation("BookingBookedBy", fields: [bookedById], references: [id])
+
+  @@map("bookings")
+}
+
+model Maintenance {
+  id           String              @id @default(auto()) @map("_id") @db.ObjectId
+  assetId      String              @db.ObjectId
+  raisedById   String              @db.ObjectId
+  approvedById String?             @db.ObjectId
+  technicianId String?             @db.ObjectId
+  status       MaintenanceStatus   @default(PENDING)
+  priority     MaintenancePriority @default(MEDIUM)
+  description  String
+  resolution   String?
+  estimatedCost Float?
+  actualCost    Float?
+  resolvedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  // Relations
+  asset      Asset @relation("MaintenanceAsset", fields: [assetId], references: [id])
+  raisedBy   User  @relation("MaintenanceRaisedBy", fields: [raisedById], references: [id])
+  approvedBy User? @relation("MaintenanceApprovedBy", fields: [approvedById], references: [id])
+  technician User? @relation("MaintenanceTechnician", fields: [technicianId], references: [id])
+
+  @@map("maintenance")
+}
+
+model ActivityLog {
+  id          String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String         @db.ObjectId
+  action      ActivityAction
+  entityType  EntityType
+  entityId    String
+  description String
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+
+  // Relations
+  user User @relation("ActivityLogUser", fields: [userId], references: [id])
+
+  @@map("activity_logs")
 }
