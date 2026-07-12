@@ -22,7 +22,7 @@ AssetFlow is a web-based Enterprise Asset & Resource Management System designed 
 - Tailwind CSS
 - Node.js
 - Express.js
-- PostgreSQL / MySQL
+- MongoDB
 
 ## User Roles
 
