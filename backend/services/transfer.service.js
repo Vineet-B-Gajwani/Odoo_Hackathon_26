@@ -65,6 +65,16 @@ const createTransfer = async (data, requestedById) => {
     metadata: { assetId: data.assetId, fromUserId: data.fromUserId, toUserId: data.toUserId },
   });
 
+  // Notify fromUser (current owner)
+  await prisma.notification.create({
+    data: {
+      userId: data.fromUserId,
+      type: 'TRANSFER',
+      title: 'Transfer Requested',
+      message: `A transfer for your asset "${asset.name}" to ${transfer.toUser.name} has been requested.`,
+    }
+  });
+
   return transfer;
 };
 
@@ -154,6 +164,26 @@ const approveTransfer = async (transferId, approvedById) => {
       metadata: { assetId: transfer.assetId, transferId },
     }, tx);
 
+    // Notify new owner
+    await tx.notification.create({
+      data: {
+        userId: transfer.toUserId,
+        type: 'TRANSFER',
+        title: 'Transfer Approved',
+        message: `An asset "${transfer.asset.name}" has been transferred to you.`,
+      }
+    });
+
+    // Notify old owner
+    await tx.notification.create({
+      data: {
+        userId: transfer.fromUserId,
+        type: 'TRANSFER',
+        title: 'Transfer Approved',
+        message: `Your asset "${transfer.asset.name}" has been successfully transferred to ${transfer.toUser.name}.`,
+      }
+    });
+
     return updated;
   });
 
@@ -196,6 +226,16 @@ const rejectTransfer = async (transferId, data, userId) => {
     entityId: transferId,
     description: `Transfer rejected for asset "${updated.asset.name}"`,
     metadata: { assetId: transfer.assetId, transferId },
+  });
+
+  // Notify requester
+  await prisma.notification.create({
+    data: {
+      userId: transfer.requestedById,
+      type: 'TRANSFER',
+      title: 'Transfer Rejected',
+      message: `Your transfer request for asset "${updated.asset.name}" was rejected.`,
+    }
   });
 
   return updated;

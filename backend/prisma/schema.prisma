@@ -27,8 +27,11 @@ enum UserStatus {
 enum AssetStatus {
   AVAILABLE
   ALLOCATED
+  RESERVED
   MAINTENANCE
+  LOST
   RETIRED
+  DISPOSED
 }
 
 enum AssetCondition {
@@ -97,13 +100,43 @@ enum EntityType {
   MAINTENANCE
 }
 
+enum NotificationType {
+  TRANSFER
+  MAINTENANCE
+  BOOKING
+  ALLOCATION
+  AUDIT
+  OVERDUE_RETURN
+}
+
+enum AuditStatus {
+  OPEN
+  CLOSED
+}
+
+enum AuditItemStatus {
+  VERIFIED
+  MISSING
+  LOST
+}
+
+enum ReportType {
+  UTILIZATION
+  DEPARTMENT_SUMMARY
+  MAINTENANCE
+  BOOKING
+  AUDIT
+}
+
 // ─────────────────────────── Models ───────────────────────────
 
 model User {
   id           String     @id @default(auto()) @map("_id") @db.ObjectId
   name         String
   email        String     @unique
-  password     String
+  password     String?
+  googleId     String?
+  githubId     String?
   role         Role       @default(EMPLOYEE)
   status       UserStatus @default(ACTIVE)
   phone        String?
@@ -131,6 +164,9 @@ model User {
   maintenanceApproved Maintenance[] @relation("MaintenanceApprovedBy")
   maintenanceAssigned Maintenance[] @relation("MaintenanceTechnician")
   activityLogs        ActivityLog[] @relation("ActivityLogUser")
+  notifications       Notification[] @relation("UserNotifications")
+  auditsAssigned      Audit[]       @relation("Auditor")
+  reportsGenerated    Report[]      @relation("ReportGenerator")
 
   @@map("users")
 }
@@ -199,6 +235,7 @@ model Asset {
   transfers    Transfer[]    @relation("TransferAsset")
   bookings     Booking[]     @relation("BookingAsset")
   maintenance  Maintenance[] @relation("MaintenanceAsset")
+  auditItems   AuditItem[]   @relation("AssetAuditItem")
 
   @@map("assets")
 }
@@ -324,4 +361,72 @@ model ActivityLog {
   user User @relation("ActivityLogUser", fields: [userId], references: [id])
 
   @@map("activity_logs")
+}
+
+// ──────────────────────── Analytics & Infrastructure ────────────────────────
+
+model Notification {
+  id        String           @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String           @db.ObjectId
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  // Relations
+  user User @relation("UserNotifications", fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Audit {
+  id                String      @id @default(auto()) @map("_id") @db.ObjectId
+  cycleName         String
+  startDate         DateTime
+  endDate           DateTime?
+  status            AuditStatus @default(OPEN)
+  assignedAuditorId String      @db.ObjectId
+  discrepancyReport Json?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  // Relations
+  assignedAuditor User        @relation("Auditor", fields: [assignedAuditorId], references: [id])
+  items           AuditItem[] @relation("AuditItems")
+
+  @@map("audits")
+}
+
+model AuditItem {
+  id               String          @id @default(auto()) @map("_id") @db.ObjectId
+  auditId          String          @db.ObjectId
+  assetId          String          @db.ObjectId
+  expectedLocation String?
+  actualLocation   String?
+  status           AuditItemStatus
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  // Relations
+  audit Audit @relation("AuditItems", fields: [auditId], references: [id])
+  asset Asset @relation("AssetAuditItem", fields: [assetId], references: [id])
+
+  @@map("audit_items")
+}
+
+model Report {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  type        ReportType
+  generatedById String     @db.ObjectId
+  filters     Json?
+  fileUrl     String?
+  createdAt   DateTime   @default(now())
+
+  // Relations
+  generatedBy User @relation("ReportGenerator", fields: [generatedById], references: [id])
+
+  @@map("reports")
 }

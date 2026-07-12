@@ -8,6 +8,7 @@ const path = require('path');
 
 const routes = require('./routes');
 const errorHandler = require('./middleware/errorHandler');
+const initCronJobs = require('./services/cronService');
 
 const app = express();
 
@@ -53,6 +54,9 @@ app.use(errorHandler);
 
 // ─────────────────────────── Start Server ───────────────────────────
 const PORT = process.env.PORT || 5000;
+
+// Initialize Cron Jobs
+initCronJobs();
 
 app.listen(PORT, () => {
   console.log(`\n🚀 AssetFlow API Server running on port ${PORT}`);

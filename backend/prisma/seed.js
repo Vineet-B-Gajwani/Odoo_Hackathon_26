@@ -296,11 +296,153 @@ async function seedAssetHistory(assets, users) {
 
 // ─────────────────────────── Main ───────────────────────────
 
+async function seedAnalyticsData(assets, users) {
+  console.log('📈 Seeding Analytics Data (Allocations, Bookings, Maintenance, Audits)...');
+  
+  const adminUser = users.find(u => u.role === 'ADMIN') || users[0];
+  const activeUsers = users.filter(u => u.status === 'ACTIVE');
+  
+  // 1. Allocations & ActivityLogs
+  for (const asset of assets) {
+    if (asset.status === 'ALLOCATED' && asset.assignedToId) {
+      // Create an active allocation
+      const expectedReturn = new Date();
+      expectedReturn.setDate(expectedReturn.getDate() + faker.number.int({ min: -5, max: 30 }));
+      
+      await prisma.allocation.create({
+        data: {
+          assetId: asset.id,
+          allocatedToId: asset.assignedToId,
+          allocatedById: adminUser.id,
+          allocationDate: randomPastDate(1),
+          expectedReturnDate: expectedReturn,
+          isActive: true
+        }
+      });
+      
+      // Activity Log
+      await prisma.activityLog.create({
+        data: {
+          userId: adminUser.id,
+          action: 'ALLOCATED',
+          entityType: 'ALLOCATION',
+          entityId: asset.id,
+          description: `Allocated ${asset.name} to employee`,
+          createdAt: randomPastDate(0.5)
+        }
+      });
+    }
+  }
+
+  // 2. Bookings
+  for (let i = 0; i < 20; i++) {
+    const asset = faker.helpers.arrayElement(assets);
+    const user = faker.helpers.arrayElement(activeUsers);
+    
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() + faker.number.int({ min: -10, max: 20 }));
+    
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + faker.number.int({ min: 1, max: 5 }));
+
+    let status = 'UPCOMING';
+    if (endDate < new Date()) status = 'COMPLETED';
+
+    await prisma.booking.create({
+      data: {
+        assetId: asset.id,
+        bookedById: user.id,
+        startDate,
+        endDate,
+        purpose: faker.lorem.sentence(),
+        status
+      }
+    });
+  }
+
+  // 3. Maintenance
+  for (let i = 0; i < 15; i++) {
+    const asset = faker.helpers.arrayElement(assets);
+    const user = faker.helpers.arrayElement(activeUsers);
+    
+    await prisma.maintenance.create({
+      data: {
+        assetId: asset.id,
+        raisedById: user.id,
+        status: faker.helpers.arrayElement(['PENDING', 'APPROVED', 'IN_PROGRESS', 'RESOLVED']),
+        priority: faker.helpers.arrayElement(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
+        description: faker.lorem.sentence(),
+        createdAt: randomPastDate(0.2)
+      }
+    });
+
+    // Activity Log
+    await prisma.activityLog.create({
+      data: {
+        userId: user.id,
+        action: 'MAINTENANCE_RAISED',
+        entityType: 'MAINTENANCE',
+        entityId: asset.id,
+        description: `Maintenance raised for ${asset.name}`,
+        createdAt: randomPastDate(0.2)
+      }
+    });
+  }
+
+  // 4. Audits
+  const audit = await prisma.audit.create({
+    data: {
+      cycleName: 'Q3 Annual Audit',
+      startDate: randomPastDate(0.1),
+      status: 'OPEN',
+      assignedAuditorId: adminUser.id
+    }
+  });
+
+  const auditAssets = faker.helpers.arrayElements(assets, 10);
+  for (const asset of auditAssets) {
+    await prisma.auditItem.create({
+      data: {
+        auditId: audit.id,
+        assetId: asset.id,
+        status: faker.helpers.arrayElement(['VERIFIED', 'MISSING', 'LOST']),
+        expectedLocation: asset.location
+      }
+    });
+  }
+
+  // 5. Notifications
+  for (let i = 0; i < 25; i++) {
+    const user = faker.helpers.arrayElement(activeUsers);
+    await prisma.notification.create({
+      data: {
+        userId: user.id,
+        type: faker.helpers.arrayElement(['TRANSFER', 'MAINTENANCE', 'BOOKING', 'ALLOCATION', 'AUDIT', 'OVERDUE_RETURN']),
+        title: faker.lorem.words(3),
+        message: faker.lorem.sentence(),
+        read: faker.datatype.boolean()
+      }
+    });
+  }
+  
+  console.log(`   ✅ Seeded Analytics Data successfully`);
+}
+
 async function main() {
   console.log('\n🌱 Starting AssetFlow database seed...\n');
 
   // Clear existing data
   console.log('🗑️  Clearing existing data...');
+  await prisma.activityLog.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.report.deleteMany();
+  await prisma.auditItem.deleteMany();
+  await prisma.audit.deleteMany();
+  await prisma.maintenance.deleteMany();
+  await prisma.booking.deleteMany();
+  await prisma.transfer.deleteMany();
+  await prisma.allocation.deleteMany();
+
   await prisma.assetHistory.deleteMany();
   await prisma.asset.deleteMany();
   await prisma.user.deleteMany();
@@ -314,6 +456,7 @@ async function main() {
   const users = await seedUsers(departments);
   const assets = await seedAssets(categories, departments, users);
   await seedAssetHistory(assets, users);
+  await seedAnalyticsData(assets, users);
 
   console.log('\n✨ Seed complete!\n');
   console.log('   📊 Summary:');

@@ -4,6 +4,40 @@ const prisma = require('../config/db');
 const ApiError = require('../utils/ApiError');
 
 /**
+ * Register a new user
+ * Hashes password and creates a new user.
+ */
+const register = async (data) => {
+  const existingUser = await prisma.user.findUnique({ where: { email: data.email } });
+  if (existingUser) {
+    throw ApiError.conflict('Email already in use');
+  }
+
+  const hashedPassword = await hashPassword(data.password);
+
+  const user = await prisma.user.create({
+    data: {
+      name: data.name,
+      email: data.email,
+      password: hashedPassword,
+      role: data.role || 'EMPLOYEE',
+      status: 'ACTIVE',
+      departmentId: data.departmentId || null,
+      phone: data.phone || null,
+    },
+  });
+
+  const token = jwt.sign(
+    { userId: user.id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+  );
+
+  const { password: _, ...userWithoutPassword } = user;
+  return { token, user: userWithoutPassword };
+};
+
+/**
  * Authenticate a user with email and password.
  * Returns a JWT token and user profile on success.
  */
@@ -67,4 +101,4 @@ const hashPassword = async (password) => {
   return bcrypt.hash(password, 12);
 };
 
-module.exports = { login, getProfile, hashPassword };
+module.exports = { register, login, getProfile, hashPassword };

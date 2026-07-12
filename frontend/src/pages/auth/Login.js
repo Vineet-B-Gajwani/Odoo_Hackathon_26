@@ -10,16 +10,18 @@ export default function Login() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm();
 
   const onSubmit = async (data) => {
     setLoading(true);
+    setApiError(null);
     try {
       await login(data.email, data.password);
       navigate('/');
-    } catch {
-      // handled by context
+    } catch (err) {
+      setApiError(err.response?.data?.message || 'Invalid email or password');
     } finally {
       setLoading(false);
     }
@@ -40,6 +42,12 @@ export default function Login() {
               Sign in to your AssetFlow account
             </p>
           </div>
+
+          {apiError && (
+            <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm text-center">
+              {apiError}
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -98,6 +106,13 @@ export default function Login() {
             <Button type="submit" loading={loading} className="w-full">
               Sign in
             </Button>
+            
+            <p className="text-center text-sm text-gray-600 dark:text-slate-400 mt-4">
+              Don't have an account?{' '}
+              <Link to="/register" className="font-medium text-primary-600 hover:text-primary-500">
+                Sign up
+              </Link>
+            </p>
           </form>
 
           {/* Divider */}

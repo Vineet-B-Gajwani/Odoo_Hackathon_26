@@ -102,6 +102,16 @@ const approveRequest = async (maintenanceId, userId) => {
       metadata: { assetId: maintenance.assetId, maintenanceId },
     }, tx);
 
+    // Notify raisedBy
+    await tx.notification.create({
+      data: {
+        userId: maintenance.raisedById,
+        type: 'MAINTENANCE',
+        title: 'Maintenance Approved',
+        message: `Your maintenance request for "${maintenance.asset.name}" has been approved.`,
+      }
+    });
+
     return updated;
   });
 
@@ -142,6 +152,16 @@ const rejectRequest = async (maintenanceId, data, userId) => {
     entityId: maintenanceId,
     description: `Maintenance rejected for asset "${updated.asset.name}"`,
     metadata: { assetId: maintenance.assetId, maintenanceId },
+  });
+
+  // Notify raisedBy
+  await prisma.notification.create({
+    data: {
+      userId: maintenance.raisedById,
+      type: 'MAINTENANCE',
+      title: 'Maintenance Rejected',
+      message: `Your maintenance request for "${updated.asset.name}" was rejected.`,
+    }
   });
 
   return updated;
@@ -191,6 +211,16 @@ const assignTechnician = async (maintenanceId, data, userId) => {
     entityId: maintenanceId,
     description: `Technician ${technician.name} assigned to maintenance for "${maintenance.asset.name}"`,
     metadata: { assetId: maintenance.assetId, maintenanceId, technicianId: data.technicianId },
+  });
+
+  // Notify Technician
+  await prisma.notification.create({
+    data: {
+      userId: data.technicianId,
+      type: 'MAINTENANCE',
+      title: 'Maintenance Assigned',
+      message: `You have been assigned to maintenance request for "${maintenance.asset.name}".`,
+    }
   });
 
   return updated;
@@ -257,6 +287,16 @@ const resolveRequest = async (maintenanceId, data, userId) => {
       description: `Maintenance resolved for asset "${maintenance.asset.name}"`,
       metadata: { assetId: maintenance.assetId, maintenanceId },
     }, tx);
+
+    // Notify raisedBy
+    await tx.notification.create({
+      data: {
+        userId: maintenance.raisedById,
+        type: 'MAINTENANCE',
+        title: 'Maintenance Resolved',
+        message: `Maintenance for "${maintenance.asset.name}" has been resolved.`,
+      }
+    });
 
     return updated;
   });

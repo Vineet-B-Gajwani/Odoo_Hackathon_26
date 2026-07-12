@@ -11,7 +11,10 @@ const transferRoutes = require('./transfer.routes');
 const bookingRoutes = require('./booking.routes');
 const maintenanceRoutes = require('./maintenance.routes');
 const activityLogRoutes = require('./activityLog.routes');
-
+const analyticsRoutes = require('./analytics.routes');
+const reportRoutes = require('./report.routes');
+const notificationRoutes = require('./notification.routes');
+const auditRoutes = require('./audit.routes');
 const router = express.Router();
 
 // Health check
@@ -39,5 +42,10 @@ router.use('/bookings', bookingRoutes);
 router.use('/maintenance', maintenanceRoutes);
 router.use('/activity-logs', activityLogRoutes);
 
-module.exports = router;
+// Analytics & Infrastructure
+router.use('/analytics', analyticsRoutes);
+router.use('/reports', reportRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/audits', auditRoutes);
 
+module.exports = router;

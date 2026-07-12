@@ -42,6 +42,11 @@ const createBooking = async (data, bookedById) => {
     throw ApiError.notFound('Asset not found');
   }
 
+  const unavailableStatuses = ['LOST', 'RETIRED', 'DISPOSED'];
+  if (unavailableStatuses.includes(asset.status)) {
+    throw ApiError.badRequest(`Cannot book asset. Current status is ${asset.status}`);
+  }
+
   const startDate = new Date(data.startDate);
   const endDate = new Date(data.endDate);
 
@@ -79,6 +84,18 @@ const createBooking = async (data, bookedById) => {
     description: `Booking created for asset "${asset.name}"`,
     metadata: { assetId: data.assetId, startDate: data.startDate, endDate: data.endDate },
   });
+
+  // Notify Booked By user
+  await prisma.notification.create({
+    data: {
+      userId: bookedById,
+      type: 'BOOKING',
+      title: 'Booking Confirmed',
+      message: `Your booking for "${asset.name}" has been confirmed for ${startDate.toLocaleDateString()}.`,
+    }
+  });
+
+  // Optionally notify Asset Manager or Department Head here if required.
 
   return booking;
 };

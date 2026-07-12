@@ -81,6 +81,16 @@ const allocateAsset = async (data, allocatedById) => {
       metadata: { assetId: data.assetId, allocatedToId: data.allocatedToId },
     }, tx);
 
+    // Notify user
+    await tx.notification.create({
+      data: {
+        userId: data.allocatedToId,
+        type: 'ALLOCATION',
+        title: 'Asset Allocated',
+        message: `An asset "${asset.name}" has been allocated to you.`,
+      }
+    });
+
     return allocation;
   });
 
@@ -154,6 +164,16 @@ const returnAsset = async (allocationId, data, userId) => {
       description: `Asset "${allocation.asset.name}" returned by ${allocation.allocatedTo.name}`,
       metadata: { assetId: allocation.assetId, allocationId },
     }, tx);
+
+    // Notify original assignee
+    await tx.notification.create({
+      data: {
+        userId: allocation.allocatedToId,
+        type: 'ALLOCATION',
+        title: 'Asset Returned',
+        message: `Your return of asset "${allocation.asset.name}" has been processed successfully.`,
+      }
+    });
 
     return updated;
   });

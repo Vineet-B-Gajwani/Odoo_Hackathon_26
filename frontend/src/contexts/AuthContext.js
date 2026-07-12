@@ -1,39 +1,86 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
+import api from '../utils/api';
 
 const AuthContext = createContext();
 
-const mockUser = {
-  id: '1',
-  name: 'James Anderson',
-  email: 'james.anderson@assetflow.com',
-  role: 'Administrator',
-  avatar: null,
-  department: 'IT Operations',
-  phone: '+1 (555) 234-5678',
-  joinDate: '2023-01-15',
-};
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(mockUser);
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const login = (email, password) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        setUser(mockUser);
-        setIsAuthenticated(true);
-        resolve({ success: true });
-      }, 800);
-    });
+  useEffect(() => {
+    // Check if user is logged in on app load
+    const checkAuth = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const res = await api.get('/auth/me');
+          setUser(res.data);
+          setIsAuthenticated(true);
+        } catch (error) {
+          console.error('Auth verification failed:', error);
+          localStorage.removeItem('token');
+          setUser(null);
+          setIsAuthenticated(false);
+        }
+      }
+      setLoading(false);
+    };
+
+    checkAuth();
+  }, []);
+
+  const login = async (email, password) => {
+    try {
+      const res = await api.post('/auth/login', { email, password });
+      
+      const { token, user } = res.data;
+      localStorage.setItem('token', token);
+      
+      setUser(user);
+      setIsAuthenticated(true);
+      return res;
+    } catch (error) {
+      throw error;
+    }
   };
 
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
+  const register = async (userData) => {
+    try {
+      const res = await api.post('/auth/register', userData);
+      
+      const { token, user } = res.data;
+      localStorage.setItem('token', token);
+      
+      setUser(user);
+      setIsAuthenticated(true);
+      return res;
+    } catch (error) {
+      throw error;
+    }
   };
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      localStorage.removeItem('token');
+      setUser(null);
+      setIsAuthenticated(false);
+    }
+  };
+
+  if (loading) {
+    // You could render a nice spinner here
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+    </div>;
+  }
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -297,6 +297,58 @@ Get real-time dashboard statistics.
 
 ---
 
+## 10. Analytics (New)
+**Base Path:** `/api/analytics`
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | `/dashboard` | Get comprehensive dashboard analytics (KPIs, Monthly Trends, Distribution) | Any |
+
+---
+
+## 11. Reports & Export (New)
+**Base Path:** `/api/reports`
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | `/utilization` | Asset utilization report | Admin, Manager |
+| GET | `/department` | Department summary report | Admin, Manager, Head |
+| GET | `/maintenance` | Maintenance summary report | Admin, Manager |
+| GET | `/booking` | Booking summary report | Admin, Manager |
+| GET | `/audit` | Audit summary report | Admin, Manager |
+| GET | `/export/csv` | Export report as CSV | Admin, Manager |
+| GET | `/export/pdf` | Export report as PDF | Admin, Manager |
+
+*(Supports query filters: `?department=ID&category=ID&status=STATUS&startDate=DATE&endDate=DATE`)*
+
+---
+
+## 12. Notifications (New)
+**Base Path:** `/api/notifications`
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| GET | `/` | Get all notifications for current user | Any |
+| GET | `/unread` | Get unread notifications for current user | Any |
+| POST | `/` | Create notification (Internal/System use) | Any |
+| PATCH | `/:id/read` | Mark a notification as read | Any |
+| PATCH | `/read-all` | Mark all notifications as read | Any |
+
+---
+
+## 13. Audit Module (New)
+**Base Path:** `/api/audits`
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| POST | `/` | Create a new audit cycle | Admin, Manager |
+| GET | `/` | Get all audit cycles | Admin, Manager |
+| GET | `/:id` | Get specific audit details | Admin, Manager |
+| POST | `/:id/verify` | Verify an asset in the audit cycle | Admin, Manager |
+| PATCH | `/:id/close` | Close an audit and generate discrepancy report | Admin, Manager |
+
+---
+
 ## Error Response Format
 
 All errors follow this format:
